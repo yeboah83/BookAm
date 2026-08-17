@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Account - BookAm{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto px-4 py-12">
+    <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-extrabold text-slate-900">Create your Account</h1>
+            <p class="text-xs text-slate-500 mt-1">Join BookAm as a Customer or Service Provider.</p>
+
+            <!-- Role Selector Toggle -->
+            <div class="grid grid-cols-2 p-1.5 bg-slate-100 rounded-2xl mt-6 border border-slate-200">
+                <button type="button" onclick="setRole('CUSTOMER')" id="roleBtnCustomer" class="py-2.5 rounded-xl font-extrabold text-xs transition-all bg-white text-brand-600 shadow">
+                    <i class="fa-solid fa-user"></i> I'm a Customer
+                </button>
+                <button type="button" onclick="setRole('PROVIDER')" id="roleBtnProvider" class="py-2.5 rounded-xl font-bold text-xs transition-all text-slate-600 hover:text-slate-900">
+                    <i class="fa-solid fa-store"></i> I'm a Service Provider
+                </button>
+            </div>
+        </div>
+
+        <form action="{% url 'register' %}" method="POST" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" id="roleInput" name="role" value="CUSTOMER">
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">First Name</label>
+                    <input type="text" name="first_name" required placeholder="John" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Last Name</label>
+                    <input type="text" name="last_name" required placeholder="Doe" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Email Address</label>
+                <input type="email" name="email" required placeholder="john@example.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Phone Number</label>
+                    <input type="text" name="phone_number" placeholder="+1 (555) 019-2834" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Password</label>
+                    <div class="relative">
+                        <input type="password" id="regPassword" name="password" required placeholder="••••••••" class="w-full pl-3.5 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+                        <button type="button" onclick="togglePasswordVisibility('regPassword', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 transition-colors" title="Toggle Password Visibility">
+                            <i class="fa-solid fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Provider Business Info Fields (Shown only if Provider Role selected) -->
+            <div id="providerFields" class="space-y-4 pt-4 border-t border-slate-100 hidden">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-brand-600">Business Details</h3>
+                
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">Business Name</label>
+                    <input type="text" name="business_name" placeholder="e.g. Apex Barber Studio" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">Service Category</label>
+                    <select name="category_id" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="">-- Select Service Category --</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">Tagline</label>
+                    <input type="text" name="tagline" placeholder="e.g. Premium Grooming & Styling" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Address</label>
+                        <input type="text" name="address" placeholder="123 Main St" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">City</label>
+                        <input type="text" name="city" value="Main City" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm rounded-xl shadow-md transition-all mt-4">
+                Register & Continue
+            </button>
+        </form>
+
+        <div class="mt-6 pt-6 border-t border-slate-100 text-center text-xs text-slate-500">
+            Already have an account? <a href="{% url 'login' %}" class="font-bold text-brand-600 hover:underline">Log In</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('role') === 'PROVIDER') {
+            setRole('PROVIDER');
+        }
+    });
+
+    function setRole(role) {
+        document.getElementById('roleInput').value = role;
+        const custBtn = document.getElementById('roleBtnCustomer');
+        const provBtn = document.getElementById('roleBtnProvider');
+        const provFields = document.getElementById('providerFields');
+
+        if (role === 'CUSTOMER') {
+            custBtn.className = "py-2.5 rounded-xl font-extrabold text-xs transition-all bg-white text-brand-600 shadow";
+            provBtn.className = "py-2.5 rounded-xl font-bold text-xs transition-all text-slate-600 hover:text-slate-900";
+            provFields.classList.add('hidden');
+        } else {
+            provBtn.className = "py-2.5 rounded-xl font-extrabold text-xs transition-all bg-white text-brand-600 shadow";
+            custBtn.className = "py-2.5 rounded-xl font-bold text-xs transition-all text-slate-600 hover:text-slate-900";
+            provFields.classList.remove('hidden');
+        }
+    }
+
+    function togglePasswordVisibility(inputId, buttonEl) {
+        const input = document.getElementById(inputId);
+        const icon = buttonEl.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    }
+</script>
+{% endblock %}

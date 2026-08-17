@@ -1,0 +1,382 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ provider.business_name }} - Book Appointment - BookAm{% endblock %}
+
+{% block content %}
+<!-- Business Header Banner -->
+<div class="bg-slate-900 text-white relative">
+    <div class="h-48 sm:h-64 bg-cover bg-center opacity-40" style="background-image: url('{{ provider.cover_image_url|default:"https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1200&q=80" }}');"></div>
+    
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative -mt-16 pb-8">
+        <div class="flex flex-col sm:flex-row items-start sm:items-end gap-6">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white border-4 border-slate-900 shadow-xl flex items-center justify-center font-extrabold text-brand-600 text-3xl overflow-hidden shrink-0">
+                {% if provider.logo_url %}
+                    <img src="{{ provider.logo_url }}" alt="{{ provider.business_name }}" class="w-full h-full object-cover">
+                {% else %}
+                    {{ provider.business_name|slice:":1" }}
+                {% endif %}
+            </div>
+
+            <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-3 mb-2">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">{{ provider.business_name }}</h1>
+                    {% if provider.category %}
+                        <span class="px-3 py-1 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-{{ provider.category.icon|default:'scissors' }}"></i>
+                            {{ provider.category.name }}
+                        </span>
+                    {% endif %}
+                </div>
+                <p class="text-brand-300 text-sm font-semibold mb-3">{{ provider.tagline|default:"Professional Service Provider" }}</p>
+                <div class="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+                    <div class="flex items-center gap-1 bg-amber-500/20 border border-amber-500/30 text-amber-300 px-2.5 py-1 rounded-lg font-bold">
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <span>{{ rating_info.avg|default:"5.0" }}</span>
+                        <span class="text-slate-400 font-normal">({{ rating_info.count }} reviews)</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <i class="fa-solid fa-location-dot text-slate-400"></i>
+                        <span>{{ provider.address|default:provider.city }}</span>
+                    </div>
+                    {% if provider.phone %}
+                        <div class="flex items-center gap-1">
+                            <i class="fa-solid fa-phone text-slate-400"></i>
+                            <span>{{ provider.phone }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content Grid: Booking Engine & Provider Details -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Column: Interactive Booking Widget (7 Columns) -->
+        <div class="lg:col-span-7 space-y-8">
+            
+            <!-- Booking Form Card -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl relative overflow-hidden">
+                <div class="border-b border-slate-100 pb-6 mb-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900">Book an Appointment</h2>
+                            <p class="text-xs text-slate-500 mt-1">Select your service, preferred date, and available time slot.</p>
+                        </div>
+                        <span class="w-8 h-8 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-sm">1</span>
+                    </div>
+                </div>
+
+                <form id="bookingForm" action="{% url 'booking_create' %}" method="POST" class="space-y-6">
+                    {% csrf_token %}
+                    <input type="hidden" name="provider_id" value="{{ provider.id }}">
+                    <input type="hidden" id="selected_start_time" name="start_time" value="">
+
+                    <!-- Step 1: Select Service -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">1. Select Service</label>
+                        <div class="space-y-3">
+                            {% for service in services %}
+                                <label class="service-option block p-4 rounded-2xl border-2 border-slate-200 hover:border-brand-300 cursor-pointer transition-all bg-slate-50/50 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/30 has-[:checked]:shadow-md">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <input type="radio" name="service_id" value="{{ service.id }}" data-title="{{ service.title }}" data-price="{{ service.price }}" data-duration="{{ service.duration_minutes }}" class="w-4 h-4 text-brand-600 focus:ring-brand-500" {% if forloop.first %}checked{% endif %} onchange="onServiceOrDateChange()">
+                                            <div>
+                                                <h4 class="font-bold text-slate-900 text-sm">{{ service.title }}</h4>
+                                                <p class="text-xs text-slate-500 mt-0.5">{{ service.description|default:"Professional service" }}</p>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-base font-extrabold text-brand-700">${{ service.price }}</div>
+                                            <div class="text-[11px] font-semibold text-slate-400 flex items-center gap-1 justify-end">
+                                                <i class="fa-solid fa-clock"></i> {{ service.duration_minutes }} mins
+                                            </div>
+                                        </div>
+                                    </div>
+                                </label>
+                            {% empty %}
+                                <div class="p-4 bg-amber-50 rounded-xl text-amber-800 text-sm">
+                                    No services currently available for booking.
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Choose Date -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">2. Select Date</label>
+                        <input type="date" id="booking_date" name="date" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none" onchange="onServiceOrDateChange()">
+                    </div>
+
+                    <!-- Step 3: Select Available Time Slot (Dynamic AJAX) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">3. Select Time Slot</label>
+                            <span id="slotStatusBadge" class="text-xs font-semibold text-slate-400">Select date & service</span>
+                        </div>
+
+                        <div id="slotsContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-2 min-h-[80px] p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="col-span-full text-center py-6 text-xs text-slate-400">
+                                <i class="fa-solid fa-calendar-day text-lg mb-1 block"></i>
+                                Select a date to view available time slots.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Notes -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">4. Special Instructions / Notes (Optional)</label>
+                        <textarea name="notes" rows="2" placeholder="Mention any specific requests or questions..." class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+                    </div>
+
+                    <!-- Selected Summary & Submit -->
+                    <div class="pt-4 border-t border-slate-100">
+                        <div class="bg-brand-50 rounded-2xl p-4 mb-4 border border-brand-100 flex items-center justify-between">
+                            <div>
+                                <span class="block text-xs font-bold uppercase tracking-wider text-brand-800">Total Price</span>
+                                <span id="summaryServiceTitle" class="text-xs text-slate-600 font-medium">Select service</span>
+                            </div>
+                            <div id="summaryPrice" class="text-2xl font-extrabold text-brand-700">$0.00</div>
+                        </div>
+
+                        {% if user.is_authenticated %}
+                            <button type="submit" id="submitBookingBtn" disabled class="w-full py-4 px-6 bg-slate-300 text-slate-500 font-extrabold text-base rounded-2xl cursor-not-allowed transition-all shadow-lg flex items-center justify-center gap-2">
+                                <span>Confirm & Book Appointment</span>
+                                <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        {% else %}
+                            <a href="{% url 'login' %}?next={{ request.path }}" class="w-full py-4 px-6 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-base rounded-2xl text-center shadow-lg block transition-all">
+                                Log In to Book Appointment
+                            </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column: Business Profile Details, Hours, Reviews (5 Columns) -->
+        <div class="lg:col-span-5 space-y-8">
+            
+            <!-- About Profile -->
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+                <h3 class="text-base font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-brand-600"></i> About Business
+                </h3>
+                <p class="text-sm text-slate-600 leading-relaxed">{{ provider.description|default:"No description provided yet." }}</p>
+            </div>
+
+            <!-- Work & Service Gallery Showcase -->
+            {% if gallery_photos %}
+                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+                    <h3 class="text-base font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-camera text-brand-600"></i> Work & Service Portfolio
+                    </h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        {% for photo in gallery_photos %}
+                            <div class="rounded-xl overflow-hidden border border-slate-200 h-28 bg-slate-100 group relative">
+                                <img src="{{ photo.image_url }}" alt="{{ photo.caption }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300">
+                                {% if photo.caption %}
+                                    <div class="absolute inset-x-0 bottom-0 bg-slate-900/75 backdrop-blur-xs text-white text-[10px] font-semibold px-2 py-1 truncate">
+                                        {{ photo.caption }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Operating Hours -->
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+                <h3 class="text-base font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-clock text-brand-600"></i> Operating Hours
+                </h3>
+                <div class="space-y-2 text-xs">
+                    {% for wh in working_hours %}
+                        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
+                            <span class="font-bold text-slate-700">{{ wh.get_day_of_week_display }}</span>
+                            {% if wh.is_off %}
+                                <span class="px-2 py-0.5 bg-rose-50 text-rose-600 font-bold rounded-md">Closed</span>
+                            {% else %}
+                                <span class="font-semibold text-slate-600">{{ wh.start_time|time:"h:i A" }} - {{ wh.end_time|time:"h:i A" }}</span>
+                            {% endif %}
+                        </div>
+                    {% empty %}
+                        <p class="text-slate-400 text-xs">Mon - Sat: 9:00 AM - 5:00 PM</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Client Reviews -->
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-comments text-brand-600"></i> Client Reviews
+                    </h3>
+                    <div class="text-xs font-bold text-amber-500 flex items-center gap-1">
+                        <i class="fa-solid fa-star"></i> {{ rating_info.avg }} ({{ rating_info.count }})
+                    </div>
+                </div>
+
+                <div class="space-y-4 max-h-80 overflow-y-auto pr-1">
+                    {% for review in reviews %}
+                        <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-bold text-slate-800">{{ review.customer.get_full_name|default:review.customer.username }}</span>
+                                <div class="text-amber-500 font-bold">
+                                    {% for i in "12345"|make_list %}
+                                        {% if forloop.counter <= review.rating %}★{% else %}<span class="text-slate-300">★</span>{% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <p class="text-slate-600 mb-1 leading-normal">{{ review.comment }}</p>
+                            <span class="text-[10px] text-slate-400 block">{{ review.created_at|date:"M d, Y" }}</span>
+                            
+                            {% if review.provider_response %}
+                                <div class="mt-2 pl-3 border-l-2 border-brand-500 bg-brand-50/50 p-2 rounded-r-lg">
+                                    <span class="font-bold text-brand-700 block text-[11px]">Provider Response:</span>
+                                    <span class="text-slate-600 text-[11px]">{{ review.provider_response }}</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% empty %}
+                        <p class="text-xs text-slate-400 text-center py-4">No reviews yet for this provider.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const providerId = "{{ provider.id }}";
+
+    // Set default date picker to today or tomorrow
+    document.addEventListener("DOMContentLoaded", function() {
+        const today = new Date().toISOString().split('T')[0];
+        const dateInput = document.getElementById('booking_date');
+        dateInput.min = today;
+        dateInput.value = today;
+        onServiceOrDateChange();
+    });
+
+    function getSelectedService() {
+        const selectedRadio = document.querySelector('input[name="service_id"]:checked');
+        if (!selectedRadio) return null;
+        return {
+            id: selectedRadio.value,
+            title: selectedRadio.dataset.title,
+            price: parseFloat(selectedRadio.dataset.price),
+            duration: selectedRadio.dataset.duration
+        };
+    }
+
+    function onServiceOrDateChange() {
+        const service = getSelectedService();
+        const date = document.getElementById('booking_date').value;
+        const slotsContainer = document.getElementById('slotsContainer');
+        const badge = document.getElementById('slotStatusBadge');
+
+        // Update Summary
+        if (service) {
+            document.getElementById('summaryServiceTitle').textContent = `${service.title} (${service.duration} mins)`;
+            document.getElementById('summaryPrice').textContent = `$${service.price.toFixed(2)}`;
+        }
+
+        // Reset Selected Time Slot
+        document.getElementById('selected_start_time').value = '';
+        updateSubmitButtonState(false);
+
+        if (!service || !date) {
+            badge.textContent = 'Select date & service';
+            return;
+        }
+
+        badge.textContent = 'Fetching availability...';
+        slotsContainer.innerHTML = `
+            <div class="col-span-full text-center py-6 text-xs text-slate-500">
+                <i class="fa-solid fa-spinner fa-spin text-brand-600 text-lg mb-1 block"></i>
+                Checking real-time calendar availability...
+            </div>
+        `;
+
+        fetch(`/api/availability/?provider_id=${providerId}&service_id=${service.id}&date=${date}`)
+            .then(res => res.json())
+            .then(data => {
+                if (!data.available || !data.slots || data.slots.length === 0) {
+                    badge.textContent = 'No slots available';
+                    badge.className = 'text-xs font-bold text-rose-500';
+                    slotsContainer.innerHTML = `
+                        <div class="col-span-full text-center py-6 text-xs text-rose-600">
+                            <i class="fa-solid fa-calendar-xmark text-lg mb-1 block"></i>
+                            ${data.error || 'No open time slots available on this date.'}
+                        </div>
+                    `;
+                    return;
+                }
+
+                badge.textContent = `${data.slots.filter(s => s.is_available).length} open slots`;
+                badge.className = 'text-xs font-bold text-emerald-600';
+
+                let html = '';
+                data.slots.forEach(slot => {
+                    if (slot.is_available) {
+                        html += `
+                            <button type="button" onclick="selectTimeSlot(this, '${slot.start_time}')" 
+                                class="slot-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:border-brand-600 hover:bg-brand-50 text-slate-800 text-xs font-bold transition-all text-center">
+                                ${slot.display_start}
+                            </button>
+                        `;
+                    } else {
+                        html += `
+                            <button type="button" disabled 
+                                class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 text-xs font-medium cursor-not-allowed text-center opacity-60" title="${slot.reason}">
+                                ${slot.display_start} (${slot.reason})
+                            </button>
+                        `;
+                    }
+                });
+
+                slotsContainer.innerHTML = html;
+            })
+            .catch(err => {
+                badge.textContent = 'Error loading slots';
+                slotsContainer.innerHTML = `
+                    <div class="col-span-full text-center py-6 text-xs text-rose-500">
+                        Failed to load time slots. Please try again.
+                    </div>
+                `;
+            });
+    }
+
+    function selectTimeSlot(buttonEl, startTime) {
+        document.querySelectorAll('.slot-btn').forEach(btn => {
+            btn.classList.remove('bg-brand-600', 'text-white', 'border-brand-600', 'shadow-md');
+            btn.classList.add('bg-white', 'text-slate-800', 'border-slate-200');
+        });
+
+        buttonEl.classList.remove('bg-white', 'text-slate-800', 'border-slate-200');
+        buttonEl.classList.add('bg-brand-600', 'text-white', 'border-brand-600', 'shadow-md');
+
+        document.getElementById('selected_start_time').value = startTime;
+        updateSubmitButtonState(true);
+    }
+
+    function updateSubmitButtonState(isReady) {
+        const btn = document.getElementById('submitBookingBtn');
+        if (!btn) return;
+        if (isReady) {
+            btn.disabled = false;
+            btn.className = "w-full py-4 px-6 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-base rounded-2xl cursor-pointer shadow-lg hover:shadow-brand-500/30 transition-all flex items-center justify-center gap-2";
+        } else {
+            btn.disabled = true;
+            btn.className = "w-full py-4 px-6 bg-slate-200 text-slate-400 font-extrabold text-base rounded-2xl cursor-not-allowed transition-all flex items-center justify-center gap-2";
+        }
+    }
+</script>
+{% endblock %}

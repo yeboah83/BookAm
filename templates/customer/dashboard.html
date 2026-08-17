@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+
+{% block title %}My Bookings - Customer Dashboard - BookAm{% endblock %}
+
+{% block content %}
+<div class="bg-slate-900 py-10 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-2xl bg-brand-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-lg">
+                    {{ user.username|slice:":1"|upper }}
+                </div>
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white">{{ user.get_full_name|default:user.username }}</h1>
+                    <p class="text-xs text-slate-400 font-medium">{{ user.email }} • Customer Account</p>
+                </div>
+            </div>
+            <a href="{% url 'provider_list' %}" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm rounded-xl shadow transition-colors flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i> Book New Service
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    
+    <!-- Tab Controls -->
+    <div class="flex items-center gap-3 border-b border-slate-200 mb-8 overflow-x-auto pb-2">
+        <button onclick="switchTab('upcoming')" id="tab-upcoming" class="tab-btn px-4 py-2.5 font-extrabold text-sm border-b-2 border-brand-600 text-brand-600 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-calendar-check"></i>
+            <span>Upcoming ({{ upcoming_bookings.count }})</span>
+        </button>
+        <button onclick="switchTab('completed')" id="tab-completed" class="tab-btn px-4 py-2.5 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-circle-check"></i>
+            <span>Completed ({{ completed_bookings.count }})</span>
+        </button>
+        <button onclick="switchTab('cancelled')" id="tab-cancelled" class="tab-btn px-4 py-2.5 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-ban"></i>
+            <span>Cancelled ({{ cancelled_bookings.count }})</span>
+        </button>
+    </div>
+
+    <!-- Upcoming Bookings Section -->
+    <div id="content-upcoming" class="tab-content space-y-4">
+        {% for booking in upcoming_bookings %}
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-xl shrink-0">
+                        <i class="fa-solid fa-calendar-day"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="font-extrabold text-slate-900 text-lg">{{ booking.service.title }}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold font-mono
+                                {% if booking.status == 'CONFIRMED' %} bg-emerald-100 text-emerald-800 border border-emerald-200
+                                {% else %} bg-amber-100 text-amber-800 border border-amber-200 {% endif %}">
+                                {{ booking.get_status_display }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-brand-600 font-bold mb-2">Provider: {{ booking.provider.business_name }} ({{ booking.provider.city }})</p>
+                        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                            <span><i class="fa-solid fa-clock text-slate-400"></i> {{ booking.booking_date|date:"M d, Y" }} at {{ booking.start_time|time:"h:i A" }}</span>
+                            <span><i class="fa-solid fa-hourglass-half text-slate-400"></i> {{ booking.service.duration_minutes }} mins</span>
+                            <span class="font-bold text-slate-900"><i class="fa-solid fa-tag text-slate-400"></i> ${{ booking.total_price }}</span>
+                            <span class="font-mono text-slate-400">Ref: {{ booking.reference_code }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 self-end md:self-center">
+                    <a href="{% url 'booking_confirmation' booking.reference_code %}" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition-colors">
+                        View Details
+                    </a>
+                    <button onclick="openCancelModal('{{ booking.id }}', '{{ booking.reference_code }}')" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl border border-rose-200 transition-colors">
+                        Cancel Booking
+                    </button>
+                </div>
+            </div>
+        {% empty %}
+            <div class="bg-white rounded-2xl p-12 border border-dashed border-slate-300 text-center">
+                <p class="text-slate-500 font-semibold">You have no upcoming appointments.</p>
+                <a href="{% url 'provider_list' %}" class="inline-block mt-3 text-xs font-bold text-brand-600 hover:underline">Find a service provider now &rarr;</a>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Completed Appointments Section -->
+    <div id="content-completed" class="tab-content space-y-4 hidden">
+        {% for booking in completed_bookings %}
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xl shrink-0">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="font-extrabold text-slate-900 text-lg">{{ booking.service.title }}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                Completed
+                            </span>
+                        </div>
+                        <p class="text-xs text-brand-600 font-bold mb-2">Provider: {{ booking.provider.business_name }}</p>
+                        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                            <span><i class="fa-solid fa-clock text-slate-400"></i> {{ booking.booking_date|date:"M d, Y" }}</span>
+                            <span class="font-bold text-slate-900">${{ booking.total_price }}</span>
+                            <span class="font-mono text-slate-400">Ref: {{ booking.reference_code }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    {% if booking.review %}
+                        <div class="text-xs font-bold text-amber-500 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200">
+                            Reviewed: {{ booking.review.rating }} ★ ("{{ booking.review.comment|truncatechars:20 }}")
+                        </div>
+                    {% else %}
+                        <button onclick="openReviewModal('{{ booking.id }}', '{{ booking.provider.business_name }}')" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-star text-amber-300"></i> Leave Review
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        {% empty %}
+            <div class="bg-white rounded-2xl p-12 border border-dashed border-slate-300 text-center">
+                <p class="text-slate-500 font-semibold">No completed appointments yet.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Cancelled Appointments Section -->
+    <div id="content-cancelled" class="tab-content space-y-4 hidden">
+        {% for booking in cancelled_bookings %}
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 opacity-75">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="font-bold text-slate-900">{{ booking.service.title }}</span>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
+                            {{ booking.get_status_display }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500">Provider: {{ booking.provider.business_name }} • {{ booking.booking_date|date:"M d, Y" }}</p>
+                    {% if booking.cancellation_reason %}
+                        <p class="text-xs text-rose-600 italic mt-1">Reason: {{ booking.cancellation_reason }}</p>
+                    {% endif %}
+                </div>
+                <div class="text-xs font-mono text-slate-400">
+                    Ref: {{ booking.reference_code }}
+                </div>
+            </div>
+        {% empty %}
+            <div class="bg-white rounded-2xl p-12 border border-dashed border-slate-300 text-center">
+                <p class="text-slate-500 font-semibold">No cancelled bookings.</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Cancel Modal -->
+<div id="cancelModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+        <h3 class="text-lg font-extrabold text-slate-900 mb-2">Cancel Appointment</h3>
+        <p class="text-xs text-slate-500 mb-4">Are you sure you want to cancel booking <span id="cancelRefCode" class="font-bold text-slate-800"></span>?</p>
+        
+        <form id="cancelForm" method="POST" action="">
+            {% csrf_token %}
+            <div class="mb-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Reason for cancellation</label>
+                <textarea name="reason" rows="3" placeholder="Change of plans, rescheduling..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+            </div>
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="closeCancelModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl">Keep Booking</button>
+                <button type="submit" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow">Confirm Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Leave Review Modal -->
+<div id="reviewModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+        <h3 class="text-lg font-extrabold text-slate-900 mb-1">Leave a Review</h3>
+        <p class="text-xs text-slate-500 mb-4">Share your feedback for <span id="reviewProviderName" class="font-bold text-slate-800"></span></p>
+        
+        <form action="{% url 'create_review' %}" method="POST">
+            {% csrf_token %}
+            <input type="hidden" id="reviewBookingId" name="booking_id" value="">
+            
+            <div class="mb-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Rating</label>
+                <select name="rating" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-amber-500 outline-none">
+                    <option value="5">★★★★★ (5 Stars - Excellent)</option>
+                    <option value="4">★★★★☆ (4 Stars - Very Good)</option>
+                    <option value="3">★★★☆☆ (3 Stars - Average)</option>
+                    <option value="2">★★☆☆☆ (2 Stars - Poor)</option>
+                    <option value="1">★☆☆☆☆ (1 Star - Terrible)</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Your Feedback</label>
+                <textarea name="comment" rows="3" required placeholder="Describe your experience with the service provider..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="closeReviewModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl">Cancel</button>
+                <button type="submit" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow">Submit Review</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('border-brand-600', 'text-brand-600', 'font-extrabold');
+            btn.classList.add('border-transparent', 'text-slate-500', 'font-bold');
+        });
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+
+        document.getElementById(`tab-${tabName}`).classList.remove('border-transparent', 'text-slate-500', 'font-bold');
+        document.getElementById(`tab-${tabName}`).classList.add('border-brand-600', 'text-brand-600', 'font-extrabold');
+        document.getElementById(`content-${tabName}`).classList.remove('hidden');
+    }
+
+    function openCancelModal(bookingId, refCode) {
+        document.getElementById('cancelRefCode').textContent = refCode;
+        document.getElementById('cancelForm').action = `/bookings/${bookingId}/cancel/`;
+        document.getElementById('cancelModal').classList.remove('hidden');
+    }
+
+    function closeCancelModal() {
+        document.getElementById('cancelModal').classList.add('hidden');
+    }
+
+    function openReviewModal(bookingId, providerName) {
+        document.getElementById('reviewBookingId').value = bookingId;
+        document.getElementById('reviewProviderName').textContent = providerName;
+        document.getElementById('reviewModal').classList.remove('hidden');
+    }
+
+    function closeReviewModal() {
+        document.getElementById('reviewModal').classList.add('hidden');
+    }
+</script>
+{% endblock %}

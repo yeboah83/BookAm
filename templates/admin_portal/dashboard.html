@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+
+{% block title %}Administrator Control Center - BookAm{% endblock %}
+
+{% block content %}
+<!-- Admin Top Header -->
+<div class="bg-slate-900 py-10 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-purple-600 border-2 border-purple-400 text-white font-extrabold text-2xl flex items-center justify-center shadow-lg">
+                    <i class="fa-solid fa-user-shield text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white">Platform Administrator Portal</h1>
+                    <p class="text-xs text-purple-300 font-medium">Global Management & Moderation Center</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Admin Stat Cards -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-lg">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Users</div>
+            <div class="text-2xl font-extrabold text-slate-900">{{ total_users }}</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-lg">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Providers</div>
+            <div class="text-2xl font-extrabold text-brand-600">{{ total_providers }}</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-lg">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Pending Approval</div>
+            <div class="text-2xl font-extrabold text-amber-500">{{ pending_approvals }}</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-lg">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Bookings</div>
+            <div class="text-2xl font-extrabold text-indigo-600">{{ total_bookings }}</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-lg">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Platform Revenue</div>
+            <div class="text-2xl font-extrabold text-emerald-600">${{ total_platform_revenue }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation Tabs -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex items-center gap-3 border-b border-slate-200 mb-8 overflow-x-auto pb-2">
+        <button onclick="switchAdminTab('providers')" id="atab-providers" class="atab-btn px-4 py-2.5 font-extrabold text-sm border-b-2 border-purple-600 text-purple-700 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-store"></i> Provider Accounts ({{ providers_list.count }})
+        </button>
+        <button onclick="switchAdminTab('categories')" id="atab-categories" class="atab-btn px-4 py-2.5 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-tags"></i> Service Categories ({{ categories_list.count }})
+        </button>
+        <button onclick="switchAdminTab('bookings')" id="atab-bookings" class="atab-btn px-4 py-2.5 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-list-check"></i> Global Bookings
+        </button>
+        <button onclick="switchAdminTab('users')" id="atab-users" class="atab-btn px-4 py-2.5 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-users"></i> Users Directory
+        </button>
+        <button onclick="switchAdminTab('reviews')" id="atab-reviews" class="atab-btn px-4 py-2.5 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-shield-halved"></i> Review Moderation
+        </button>
+    </div>
+
+    <!-- Tab 1: Providers Management -->
+    <div id="acontent-providers" class="atab-content space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 bg-slate-50 border-b border-slate-200 font-bold text-slate-800 text-sm">
+                Service Provider Registrations
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                            <th class="py-3 px-4">Business & Owner</th>
+                            <th class="py-3 px-4">Category</th>
+                            <th class="py-3 px-4">City</th>
+                            <th class="py-3 px-4">Approval Status</th>
+                            <th class="py-3 px-4">Account Status</th>
+                            <th class="py-3 px-4 text-right">Moderation Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs font-medium text-slate-700">
+                        {% for provider in providers_list %}
+                            <tr class="hover:bg-slate-50/50">
+                                <td class="py-4 px-4">
+                                    <div class="font-extrabold text-slate-900">{{ provider.business_name }}</div>
+                                    <div class="text-[11px] text-slate-400">Owner: {{ provider.user.get_full_name|default:provider.user.username }} ({{ provider.user.email }})</div>
+                                </td>
+                                <td class="py-4 px-4 font-bold text-purple-700">{{ provider.category.name|default:"General" }}</td>
+                                <td class="py-4 px-4">{{ provider.city }}</td>
+                                <td class="py-4 px-4">
+                                    {% if provider.is_approved %}
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Approved</span>
+                                    {% else %}
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Pending Approval</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-4 px-4">
+                                    {% if provider.is_suspended %}
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Suspended</span>
+                                    {% else %}
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">Active</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-4 px-4 text-right space-x-2">
+                                    {% if not provider.is_approved %}
+                                        <a href="{% url 'admin_approve_provider' provider.id %}" class="px-3 py-1 bg-emerald-600 text-white font-bold rounded-lg text-xs shadow hover:bg-emerald-700">Approve</a>
+                                    {% endif %}
+                                    <a href="{% url 'admin_toggle_suspend_provider' provider.id %}" class="px-3 py-1 bg-slate-200 text-slate-800 font-bold rounded-lg text-xs hover:bg-slate-300">
+                                        {% if provider.is_suspended %}Reinstate{% else %}Suspend{% endif %}
+                                    </a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colSpan="6" class="py-8 text-center text-slate-400">No providers found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 2: Categories Management -->
+    <div id="acontent-categories" class="atab-content space-y-6 hidden">
+        <div class="flex items-center justify-between">
+            <h2 class="text-lg font-extrabold text-slate-900">Manage Service Categories</h2>
+            <button onclick="document.getElementById('addCategoryModal').classList.remove('hidden')" class="px-4 py-2 bg-purple-600 text-white font-bold text-xs rounded-xl shadow">
+                <i class="fa-solid fa-plus"></i> Add New Category
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {% for cat in categories_list %}
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-{{ cat.icon|default:'scissors' }}"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-sm">{{ cat.name }}</h3>
+                        <p class="text-xs text-slate-400 font-mono">slug: {{ cat.slug }}</p>
+                        <span class="text-[11px] text-purple-600 font-semibold">{{ cat.providers.count }} providers</span>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Tab 3: Global Bookings -->
+    <div id="acontent-bookings" class="atab-content space-y-6 hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 bg-slate-50 border-b border-slate-200 font-bold text-slate-800 text-sm">
+                Platform-Wide Bookings Inspection
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                            <th class="py-3 px-4">Ref Code</th>
+                            <th class="py-3 px-4">Customer</th>
+                            <th class="py-3 px-4">Provider</th>
+                            <th class="py-3 px-4">Service</th>
+                            <th class="py-3 px-4">Date</th>
+                            <th class="py-3 px-4">Total</th>
+                            <th class="py-3 px-4">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs font-medium text-slate-700">
+                        {% for b in recent_bookings %}
+                            <tr class="hover:bg-slate-50/50">
+                                <td class="py-3 px-4 font-mono font-bold text-brand-600">{{ b.reference_code }}</td>
+                                <td class="py-3 px-4 font-semibold text-slate-900">{{ b.customer.get_full_name|default:b.customer.username }}</td>
+                                <td class="py-3 px-4 font-semibold text-purple-700">{{ b.provider.business_name }}</td>
+                                <td class="py-3 px-4">{{ b.service.title }}</td>
+                                <td class="py-3 px-4">{{ b.booking_date|date:"M d, Y" }}</td>
+                                <td class="py-3 px-4 font-extrabold text-slate-900">${{ b.total_price }}</td>
+                                <td class="py-3 px-4">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+                                        {% if b.status == 'CONFIRMED' %} bg-emerald-100 text-emerald-800
+                                        {% elif b.status == 'COMPLETED' %} bg-blue-100 text-blue-800
+                                        {% elif b.status == 'PENDING' %} bg-amber-100 text-amber-800
+                                        {% else %} bg-rose-100 text-rose-800 {% endif %}">
+                                        {{ b.get_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 4: Users Directory -->
+    <div id="acontent-users" class="atab-content space-y-6 hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                            <th class="py-3 px-4">Username / Full Name</th>
+                            <th class="py-3 px-4">Email</th>
+                            <th class="py-3 px-4">Phone</th>
+                            <th class="py-3 px-4">System Role</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs font-medium text-slate-700">
+                        {% for u in all_users %}
+                            <tr class="hover:bg-slate-50/50">
+                                <td class="py-3 px-4 font-bold text-slate-900">{{ u.get_full_name|default:u.username }}</td>
+                                <td class="py-3 px-4 text-slate-500">{{ u.email }}</td>
+                                <td class="py-3 px-4">{{ u.phone_number|default:"-" }}</td>
+                                <td class="py-3 px-4 font-bold uppercase text-[10px] text-purple-700">{{ u.get_role_display }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 5: Review Moderation -->
+    <div id="acontent-reviews" class="atab-content space-y-4 hidden">
+        <h2 class="text-lg font-extrabold text-slate-900">Moderation of User Reviews</h2>
+        {% for r in all_reviews %}
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between text-xs">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="font-bold text-slate-900">{{ r.customer.username }}</span>
+                        <span class="text-slate-400">reviewed</span>
+                        <span class="font-bold text-purple-700">{{ r.provider.business_name }}</span>
+                        <span class="text-amber-500 font-bold">({{ r.rating }} ★)</span>
+                    </div>
+                    <p class="text-slate-600 leading-relaxed">"{{ r.comment }}"</p>
+                </div>
+                <a href="{% url 'admin_delete_review' r.id %}" onclick="return confirm('Delete this review from platform?')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg border border-rose-200">
+                    Delete Review
+                </a>
+            </div>
+        {% empty %}
+            <div class="py-8 bg-white text-center text-slate-400 text-xs">No customer reviews present.</div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Add Category Modal -->
+<div id="addCategoryModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+        <h3 class="text-lg font-extrabold text-slate-900 mb-4">Add Service Category</h3>
+        <form action="{% url 'admin_add_category' %}" method="POST" class="space-y-4">
+            {% csrf_token %}
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Category Name</label>
+                <input type="text" name="name" required placeholder="e.g. Pet Groomer" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Icon Identifier</label>
+                <input type="text" name="icon" value="scissors" placeholder="e.g. dog, wrench, user-doctor" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Description</label>
+                <textarea name="description" rows="2" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="document.getElementById('addCategoryModal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 font-bold text-xs rounded-xl">Cancel</button>
+                <button type="submit" class="px-4 py-2 bg-purple-600 text-white font-bold text-xs rounded-xl shadow">Create Category</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function switchAdminTab(tabName) {
+        document.querySelectorAll('.atab-btn').forEach(btn => {
+            btn.classList.remove('border-purple-600', 'text-purple-700', 'font-extrabold');
+            btn.classList.add('border-transparent', 'text-slate-500', 'font-bold');
+        });
+        document.querySelectorAll('.atab-content').forEach(c => c.classList.add('hidden'));
+
+        document.getElementById(`atab-${tabName}`).classList.remove('border-transparent', 'text-slate-500', 'font-bold');
+        document.getElementById(`atab-${tabName}`).classList.add('border-purple-600', 'text-purple-700', 'font-extrabold');
+        document.getElementById(`acontent-${tabName}`).classList.remove('hidden');
+    }
+</script>
+{% endblock %}
